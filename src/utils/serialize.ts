@@ -11,6 +11,21 @@ export function serializeDonation(doc: DonationDoc) {
   };
 }
 
+/** Public listing must not expose requester identity or the full address. */
+export function serializePublicDonation(doc: DonationDoc) {
+  return {
+    id: doc._id.toHexString(),
+    recipientName: doc.recipientName,
+    recipientDistrict: doc.recipientDistrict,
+    recipientUpazila: doc.recipientUpazila,
+    bloodGroup: doc.bloodGroup,
+    donationDate: doc.donationDate,
+    donationTime: doc.donationTime,
+    status: doc.status,
+    createdAt: doc.createdAt.toISOString(),
+  };
+}
+
 export function serializeUser(doc: UserDoc) {
   const { _id, ...rest } = doc;
   return {
