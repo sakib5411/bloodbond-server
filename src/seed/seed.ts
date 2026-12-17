@@ -43,17 +43,16 @@ async function main(): Promise<void> {
   await fundsCollection().deleteMany({ userEmail: { $in: emails } });
 
   for (const person of people) {
-    const result = await auth.api.signUp.email({
-      name: person.name,
-      email: person.email,
-      password: DEMO_PASSWORD,
-      bloodGroup: person.bloodGroup,
-      district: person.district,
-      upazila: person.upazila,
+    await auth.api.signUpEmail({
+      body: {
+        name: person.name,
+        email: person.email,
+        password: DEMO_PASSWORD,
+        bloodGroup: person.bloodGroup,
+        district: person.district,
+        upazila: person.upazila,
+      },
     });
-    if ("error" in result && result.error) {
-      throw new Error(`Could not create ${person.email}: ${result.error.message ?? "unknown error"}`);
-    }
     await usersCollection().updateOne(
       { email: person.email },
       { $set: { role: person.role, status: "active" } }
