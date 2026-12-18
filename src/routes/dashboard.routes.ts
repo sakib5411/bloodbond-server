@@ -39,8 +39,9 @@ dashboardRouter.get("/stats", verifyToken, async (req, res) => {
   const own = role === "donor";
   const requestFilter = own ? { requesterEmail: email } : {};
 
-  const [totalUsers, totalDonors, totalRequests, fundTotals, statusCounts, recentDocs, requestsByMonth, fundsByMonth] =
+  const [currentUser, totalUsers, totalDonors, totalRequests, fundTotals, statusCounts, recentDocs, requestsByMonth, fundsByMonth] =
     await Promise.all([
+      usersCollection().findOne({ email }, { projection: { name: 1 } }),
       usersCollection().countDocuments({}),
       usersCollection().countDocuments({ role: "donor" }),
       donationsCollection().countDocuments(requestFilter),
@@ -71,7 +72,7 @@ dashboardRouter.get("/stats", verifyToken, async (req, res) => {
   res.json({
     success: true,
     data: {
-      welcomeName: name,
+      welcomeName: currentUser?.name ?? name,
       role,
       totalUsers,
       totalDonors,
