@@ -1,7 +1,15 @@
 import dotenv from "dotenv";
 
-// The project .env wins over inherited shell variables (some hosts export PORT=0).
-dotenv.config({ override: true });
+// Platform/test variables must win over the local .env file. With
+// override:true, inherited values (e.g. a test's in-memory MongoDB URI or
+// deployment secrets) are silently replaced by whatever sits in .env.
+dotenv.config({ override: false });
+
+/** Treat sample/placeholder keys as "not configured" so we never make a doomed request. */
+function readOptionalKey(name: string): string {
+  const raw = process.env[name]?.trim() ?? "";
+  return !raw || /^(your|placeholder|changeme|<)/i.test(raw) ? "" : raw;
+}
 
 function readNumber(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -46,5 +54,5 @@ export const env = {
   imgbbApiKey: process.env.IMGBB_API_KEY || "",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
-  geminiApiKey: process.env.GEMINI_API_KEY || "",
+  geminiApiKey: readOptionalKey("GEMINI_API_KEY"),
 } as const;
