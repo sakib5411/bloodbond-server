@@ -206,12 +206,16 @@ donationsRouter.patch(
     const next = req.body.status as DonationStatus;
     const isOwner = donation.requesterEmail === req.user!.email;
 
-    if (req.user!.role === "donor") {
-      if (!isOwner) throw new HttpError(403, "You can only manage your own requests");
-      // Done/cancel buttons appear only while the request is inprogress.
-      if (donation.status !== "inprogress" || !["done", "canceled"].includes(next)) {
-        throw new HttpError(400, "Only in-progress donations can be completed or canceled");
-      }
+    // A donor may only touch their own request; staff may act on any request.
+    if (req.user!.role === "donor" && !isOwner) {
+      throw new HttpError(403, "You can only manage your own requests");
+    }
+
+    // Enforce the same lifecycle for every role: done/cancel buttons only
+    // exist while a request is inprogress. This also stops a volunteer from
+    // jumping straight from pending to done or reviving a finished request.
+    if (donation.status !== "inprogress" || !["done", "canceled"].includes(next)) {
+      throw new HttpError(400, "Only in-progress donations can be completed or canceled");
     }
     // Volunteers may update status only; admins may manage everything.
 

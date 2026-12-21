@@ -16,6 +16,11 @@ function query(req: Request, key: string): string | undefined {
   return typeof value === "string" && value ? value : undefined;
 }
 
+/** Escape user input before using it in a Mongo $regex (avoids ReDoS / pattern injection). */
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** Current user's full profile — also used by the client on hard reloads. */
 usersRouter.get("/me", verifyToken, async (req, res) => {
   const user = await usersCollection().findOne({ email: req.user!.email });
@@ -48,9 +53,10 @@ usersRouter.get("/", verifyToken, verifyAdmin, async (req, res) => {
   const filter: Filter<UserDoc> = {};
   if (status === "active" || status === "blocked") filter.status = status;
   if (search) {
+    const safe = escapeRegex(search);
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { email: { $regex: search, $options: "i" } },
+      { name: { $regex: safe, $options: "i" } },
+      { email: { $regex: safe, $options: "i" } },
     ];
   }
 
