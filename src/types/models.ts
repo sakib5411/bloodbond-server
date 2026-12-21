@@ -55,10 +55,25 @@ export interface FundDoc {
   amount: number;
   currency: string;
   transactionId: string;
-  stripeSessionId: string;
+  gateway?: "stripe" | "sslcommerz";
+  stripeSessionId?: string;
+  sslTranId?: string;
   paymentStatus: "paid";
   paidAt: Date;
   createdAt: Date;
+}
+
+/** A pending SSLCommerz transaction, settled by IPN or the success page. */
+export interface SslPaymentSessionDoc {
+  _id: ObjectId;
+  tranId: string;
+  amount: number;
+  userName: string;
+  userEmail: string;
+  status: "pending" | "paid" | "failed" | "canceled";
+  valId?: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface ContactDoc {

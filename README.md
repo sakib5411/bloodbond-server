@@ -2,7 +2,7 @@
 
 Express + TypeScript + MongoDB REST API for the BloodBond blood donation platform.
 It powers donor registration, JWT role-based access, donation requests, user moderation,
-community funding (Stripe) and an AI donation assistant.
+community funding (SSLCommerz + Stripe) and an AI donation assistant.
 
 **Live API:** `https://<your-server-domain>` (update after deployment; health check: `/api/health`)
 **Client repository:** `https://github.com/<your-username>/bloodbond-client`
@@ -17,7 +17,7 @@ community funding (Stripe) and an AI donation assistant.
 - Blocked users are rejected by the auth middleware on every private route.
 - Admin user management: block/unblock, promote to volunteer or admin.
 - Role-aware dashboard statistics with monthly chart data.
-- Stripe Checkout + signed webhook for community funding.
+- SSLCommerz hosted checkout (sandbox/live) with signed IPN + transaction validation for community funding; Stripe Checkout + signed webhook as an alternative.
 - ImgBB proxy for avatar uploads; donor search; contact form; AI chatbot with offline fallback.
 - Deploy-ready for Vercel (`api/index.ts`, `vercel.json`) and Render (`render.yaml`).
 
@@ -30,7 +30,7 @@ npm run dev              # http://localhost:5000
 npm run seed             # optional demo data (admin@bloodbond.test / Admin@12345)
 npm run build            # tsc → dist/
 npm run typecheck
-npm test                 # 23 integration tests (in-memory MongoDB)
+npm test                 # 29 integration tests (in-memory MongoDB, mocked SSLCommerz)
 ```
 
 ## Environment variables
@@ -42,7 +42,9 @@ npm test                 # 23 integration tests (in-memory MongoDB)
 | `CLIENT_URL` | Comma-separated allowed browser origins |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Session signing and JWT issuer |
 | `IMGBB_API_KEY` | Avatar hosting |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Funding payments |
+| `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` | SSLCommerz gateway credentials |
+| `SSLCOMMERZ_SANDBOX` | `true` for sandbox, `false` for live payments |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Alternative card checkout |
 | `GEMINI_API_KEY` | Optional; chatbot falls back to a built-in knowledge base |
 
 ## API overview
@@ -62,11 +64,15 @@ npm test                 # 23 integration tests (in-memory MongoDB)
 | GET/PATCH | `/api/users/me`, `/api/dashboard/stats` | private | Profile and dashboard data |
 | GET | `/api/users` | admin | All users with filters/pagination |
 | PATCH | `/api/users/:id/status`, `/api/users/:id/role` | admin | Block/unblock and role changes |
-| GET/POST | `/api/funds`, `/api/funds/checkout` | private | Funding ledger and Stripe checkout |
-| GET | `/api/funds/confirm` | private | Record a successful checkout |
+| POST | `/api/funds/checkout` | private | Start SSLCommerz (default) or Stripe checkout |
+| GET | `/api/funds/confirm` | private | Confirm a Stripe checkout |
+| GET | `/api/funds/ssl/confirm` | private | Confirm an SSLCommerz transaction |
+| ANY | `/api/funds/ssl/success`, `/ssl/fail`, `/ssl/cancel` | public | Gateway redirects back to the client |
+| POST | `/api/funds/ssl/ipn` | SSLCommerz | Server-to-server payment notification |
 | POST | `/api/funds/webhook` | Stripe | Signed payment webhook |
 
 ## npm packages
 
 `better-auth`, `mongodb`, `express`, `cors`, `dotenv`, `jose`, `multer`, `stripe`, `zod`,
+(the SSLCommerz integration uses the built-in `fetch` client, no extra dependency),
 `typescript`, `tsx`, `@types/express`, `@types/cors`, `@types/multer`, `@types/node`.

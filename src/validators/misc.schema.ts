@@ -15,6 +15,7 @@ export const contactSchema = z.object({
 
 export const fundCheckoutSchema = z.object({
   amount: z.number().int().min(100, "Minimum funding amount is 100 BDT").max(1_000_000),
+  gateway: z.enum(["sslcommerz", "stripe"]).default("sslcommerz"),
 });
 
 export const chatSchema = z.object({

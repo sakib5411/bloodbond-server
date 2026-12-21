@@ -53,6 +53,9 @@ export const env = {
       : `http://localhost:${readNumber("PORT", 5000)}`),
   imgbbApiKey: process.env.IMGBB_API_KEY || "",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
-  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
+  stripeWebhookSecret: readOptionalKey("STRIPE_WEBHOOK_SECRET"),
+  sslcommerzStoreId: readOptionalKey("SSLCOMMERZ_STORE_ID"),
+  sslcommerzStorePassword: readOptionalKey("SSLCOMMERZ_STORE_PASSWORD"),
+  sslcommerzSandbox: (process.env.SSLCOMMERZ_SANDBOX ?? "true").toLowerCase() !== "false",
   geminiApiKey: readOptionalKey("GEMINI_API_KEY"),
 } as const;
