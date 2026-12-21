@@ -47,6 +47,7 @@ dashboardRouter.get("/stats", verifyToken, async (req, res) => {
       donationsCollection().countDocuments(requestFilter),
       fundsCollection()
         .aggregate<{ _id: null; total: number }>([
+          { $match: { paymentStatus: "paid" } },
           { $group: { _id: null, total: { $sum: "$amount" } } },
         ])
         .toArray(),
@@ -62,7 +63,7 @@ dashboardRouter.get("/stats", verifyToken, async (req, res) => {
         .limit(3)
         .toArray(),
       monthly("donations", undefined, own ? { requesterEmail: email } : undefined),
-      monthly("funds", "amount"),
+      monthly("funds", "amount", { paymentStatus: "paid" }),
     ]);
 
   const statusBreakdown = Object.fromEntries(

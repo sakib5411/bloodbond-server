@@ -30,7 +30,7 @@ npm run dev              # http://localhost:5000
 npm run seed             # optional demo data (admin@bloodbond.test / Admin@12345)
 npm run build            # tsc → dist/
 npm run typecheck
-npm test                 # 29 integration tests (in-memory MongoDB, mocked SSLCommerz)
+npm test                 # 35 integration tests (in-memory MongoDB, mocked SSLCommerz)
 ```
 
 ## Environment variables

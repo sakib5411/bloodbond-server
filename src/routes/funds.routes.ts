@@ -46,25 +46,30 @@ async function recordPaidSession(session: Stripe.Checkout.Session): Promise<void
   await fundsCollection().insertOne(fund);
 }
 
-/** Credits a fund only after SSLCommerz validation (IPN and success page share this). */
+/**
+ * Credits a fund ONLY after SSLCommerz itself confirms the transaction.
+ * Neither the IPN body nor the browser success URL is ever trusted as proof.
+ */
 async function settleSslPayment(
   session: SslPaymentSessionDoc,
   valId: string,
   bankTranId: string
 ): Promise<void> {
   if (session.status === "paid") return;
+  if (!valId) {
+    throw new HttpError(400, "Missing SSLCommerz validation reference");
+  }
 
-  if (valId) {
-    const check = await validateSslTransaction(valId);
-    if (
-      !check ||
-      check.status !== "VALID" ||
-      Math.abs(check.amount - session.amount) > 0.01 ||
-      (check.storeId && check.storeId !== env.sslcommerzStoreId) ||
-      (check.tranId && check.tranId !== session.tranId)
-    ) {
-      throw new HttpError(400, "SSLCommerz could not validate this payment.");
-    }
+  const check = await validateSslTransaction(valId);
+  if (
+    !check ||
+    check.status !== "VALID" ||
+    Math.abs(check.amount - session.amount) > 0.01 ||
+    check.currency !== "BDT" ||
+    (check.storeId && check.storeId !== env.sslcommerzStoreId) ||
+    (check.tranId && check.tranId !== session.tranId)
+  ) {
+    throw new HttpError(400, "SSLCommerz could not validate this payment.");
   }
 
   const now = new Date();
@@ -97,19 +102,32 @@ async function settleSslPayment(
 fundsRouter.get("/", verifyToken, async (req, res) => {
   const page = queryInt(req.query.page, 1);
   const limit = queryInt(req.query.limit, 10, 1, 50);
-  const [docs, total] = await Promise.all([
+  const paid = { paymentStatus: "paid" as const };
+  const [docs, total, totals] = await Promise.all([
     fundsCollection()
-      .find()
+      .find(paid)
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .toArray(),
-    fundsCollection().countDocuments(),
+    fundsCollection().countDocuments(paid),
+    fundsCollection()
+      .aggregate<{ _id: null; total: number }>([
+        { $match: paid },
+        { $group: { _id: null, total: { $sum: "$amount" } } },
+      ])
+      .toArray(),
   ]);
   res.json({
     success: true,
     data: docs.map(serializeFund),
-    meta: { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    meta: {
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      totalAmount: totals[0]?.total ?? 0,
+    },
   });
 });
 
@@ -229,8 +247,9 @@ fundsRouter.post("/ssl/ipn", async (req, res) => {
       );
     }
   } catch (error) {
-    // Always acknowledge so SSLCommerz stops retrying; the success page can settle later.
-    console.error("SSLCommerz IPN settlement failed:", error);
+    // Always acknowledge so SSLCommerz stops retrying. A rejected validation
+    // is an expected outcome; only log genuinely unexpected failures.
+    if (!(error instanceof HttpError)) console.error("SSLCommerz IPN settlement failed:", error);
   }
   res.json({ received: true });
 });

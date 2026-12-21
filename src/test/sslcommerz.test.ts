@@ -17,6 +17,12 @@ process.env.SSLCOMMERZ_STORE_PASSWORD = "testpass";
 process.env.SSLCOMMERZ_SANDBOX = "true";
 
 let currentTranId = "";
+// The mock gateway can be made to answer INVALID so we can prove the server
+// never credits a fund without a genuine validation response.
+let validationStatus = "VALID";
+let validationAmount = "1000.00";
+let validationTranId = "";
+
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = typeof input === "string" ? input : (input as URL).toString();
@@ -33,11 +39,11 @@ globalThis.fetch = async (input, init) => {
   if (url.includes("ValidateTransaction")) {
     return new Response(
       JSON.stringify({
-        status: "VALID",
-        amount: "1000.00",
+        status: validationStatus,
+        amount: validationAmount,
         currency: "BDT",
         store_id: "teststore",
-        tran_id: currentTranId,
+        tran_id: validationTranId || currentTranId,
       }),
       { status: 200, headers: { "content-type": "application/json" } }
     );
@@ -93,6 +99,23 @@ async function formCall(
   return { status: response.status, location: response.headers.get("location"), body };
 }
 
+async function startCheckout(amount = 1000): Promise<string> {
+  const result = await call("/api/funds/checkout", {
+    method: "POST",
+    token,
+    body: { amount, gateway: "sslcommerz" },
+  });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  currentTranId = result.body.data.tranId as string;
+  return currentTranId;
+}
+
+async function fundCount(tranId: string): Promise<number> {
+  const ledger = await call("/api/funds", { token });
+  assert.equal(ledger.status, 200);
+  return ledger.body.data.filter((item: any) => item.sslTranId === tranId).length;
+}
+
 let token = "";
 
 test("register a donor for payment tests", async () => {
@@ -137,13 +160,14 @@ test("SSLCommerz IPN records a validated fund in the ledger", async () => {
   });
   assert.equal(ipn.status, 200);
 
+  assert.equal(await fundCount(currentTranId), 1);
   const ledger = await call("/api/funds", { token });
-  assert.equal(ledger.status, 200);
   const fund = ledger.body.data.find((item: any) => item.sslTranId === currentTranId);
-  assert.ok(fund, "the validated fund must be present");
   assert.equal(fund.amount, 1000);
   assert.equal(fund.gateway, "sslcommerz");
   assert.equal(fund.transactionId, "val-ssl-1");
+  assert.equal(fund.paymentStatus, "paid");
+  assert.equal(ledger.body.meta.totalAmount, 1000, "total comes from the server, not the page");
 });
 
 test("success redirect sends the browser back to the client success page", async () => {
@@ -171,7 +195,92 @@ test("a second IPN is idempotent and does not duplicate the fund", async () => {
     status: "VALID",
     val_id: "val-ssl-1",
   });
-  const ledger = await call("/api/funds", { token });
-  const matching = ledger.body.data.filter((item: any) => item.sslTranId === currentTranId);
-  assert.equal(matching.length, 1);
+  assert.equal(await fundCount(currentTranId), 1);
+});
+
+test("an INVALID validation response never credits a fund", async () => {
+  const tranId = await startCheckout();
+  validationStatus = "FAILED";
+  try {
+    const ipn = await formCall("/api/funds/ssl/ipn", {
+      tran_id: tranId,
+      status: "VALID",
+      val_id: "val-forged-1",
+    });
+    assert.equal(ipn.status, 200, "IPN is always acknowledged");
+    assert.equal(await fundCount(tranId), 0, "no fund without gateway validation");
+  } finally {
+    validationStatus = "VALID";
+  }
+});
+
+test("a gateway amount that differs from the session is rejected", async () => {
+  const tranId = await startCheckout();
+  validationAmount = "1.00";
+  try {
+    await formCall("/api/funds/ssl/ipn", {
+      tran_id: tranId,
+      status: "VALID",
+      val_id: "val-wrong-amount",
+    });
+    assert.equal(await fundCount(tranId), 0);
+  } finally {
+    validationAmount = "1000.00";
+  }
+});
+
+test("a validation for a different transaction is rejected", async () => {
+  const tranId = await startCheckout();
+  validationTranId = "another-transaction";
+  try {
+    await formCall("/api/funds/ssl/ipn", {
+      tran_id: tranId,
+      status: "VALID",
+      val_id: "val-wrong-tran",
+    });
+    assert.equal(await fundCount(tranId), 0);
+  } finally {
+    validationTranId = "";
+  }
+});
+
+test("failed and canceled IPNs do not create funds", async () => {
+  for (const status of ["FAILED", "CANCELLED"]) {
+    const tranId = await startCheckout();
+    const ipn = await formCall("/api/funds/ssl/ipn", { tran_id: tranId, status });
+    assert.equal(ipn.status, 200);
+    assert.equal(await fundCount(tranId), 0);
+    const confirm = await call(`/api/funds/ssl/confirm?tran_id=${tranId}`, { token });
+    assert.equal(confirm.status, 400);
+  }
+});
+
+test("confirm cannot credit a pending payment without a validation reference", async () => {
+  const tranId = await startCheckout();
+  const confirm = await call(`/api/funds/ssl/confirm?tran_id=${tranId}`, { token });
+  assert.equal(confirm.status, 400);
+  assert.equal(await fundCount(tranId), 0);
+});
+
+test("a payment cannot be confirmed by another user", async () => {
+  const tranId = await startCheckout();
+  const other = await call("/api/auth/sign-up/email", {
+    method: "POST",
+    body: {
+      name: "Other User",
+      email: "other@bloodbond.test",
+      password: "secret123",
+      bloodGroup: "A+",
+      district: "Dhaka",
+      upazila: "Uttara",
+    },
+  });
+  const cookie = other.headers.getSetCookie().map((v) => v.split(";")[0]).join("; ");
+  const issued = await call("/api/auth/token", { cookie });
+  const confirm = await call(
+    `/api/funds/ssl/confirm?tran_id=${tranId}&val_id=val-ssl-1`,
+    { token: issued.body.token as string }
+  );
+  assert.equal(confirm.status, 403);
+  assert.equal(await fundCount(tranId), 0);
 });
