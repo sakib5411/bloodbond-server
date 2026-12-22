@@ -37,17 +37,21 @@ npm test                 # 35 integration tests (in-memory MongoDB, mocked SSLCo
 
 | Variable | Purpose |
 | --- | --- |
-| `PORT`, `NODE_ENV`, `DB_NAME` | Runtime and database name |
-| `MONGODB_URI` | MongoDB Atlas connection string (**never commit**) |
+
+
 | `CLIENT_URL` | Comma-separated allowed browser origins |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Session signing and JWT issuer |
 | `IMGBB_API_KEY` | Avatar hosting |
 | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` | SSLCommerz gateway credentials |
 | `SSLCOMMERZ_SANDBOX` | `true` for sandbox, `false` for live payments |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Alternative card checkout |
-| `GEMINI_API_KEY` | Optional; chatbot falls back to a built-in knowledge base |
-|admin email:admin@bloodbond.test|
-|admin pass:Admin@12345|
+|Client site Repo Link:
+ | Alternative card checkout |
+ |Server Side GitHub Repository Link:
+| |
+|Front-end Live Site Link  |  |
+| admin email|admin@bloodbond.test |
+| admin pass|Admin@12345 |
+
 
 ## API overview
 
