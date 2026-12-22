@@ -39,18 +39,12 @@ npm test                 # 35 integration tests (in-memory MongoDB, mocked SSLCo
 | --- | --- |
 
 
-| `CLIENT_URL` | Comma-separated allowed browser origins |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Session signing and JWT issuer |
-| `IMGBB_API_KEY` | Avatar hosting |
-| `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` | SSLCommerz gateway credentials |
-| `SSLCOMMERZ_SANDBOX` | `true` for sandbox, `false` for live payments |
-|Client site Repo Link:
- | Alternative card checkout |
- |Server Side GitHub Repository Link:
-| |
-|Front-end Live Site Link  |  |
-| admin email|admin@bloodbond.test |
-| admin pass|Admin@12345 |
+
+|Client site Repo Link               |                                       |
+ |Server Side GitHub Repository Link:|                                       |
+|Front-end Live Site Link            |                                       |
+| admin email                        |admin@bloodbond.test                   |
+| admin pass                         |Admin@12345                            |
 
 
 ## API overview
