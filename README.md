@@ -17,8 +17,8 @@ community funding (SSLCommerz + Stripe) and an AI donation assistant.
 - Blocked users are rejected by the auth middleware on every private route.
 - Admin user management: block/unblock, promote to volunteer or admin.
 - Role-aware dashboard statistics with monthly chart data.
-- SSLCommerz hosted checkout (sandbox/live) with signed IPN + transaction validation for community funding; Stripe Checkout + signed webhook as an alternative.
-- ImgBB proxy for avatar uploads; donor search; contact form; AI chatbot with offline fallback.
+- SSLCommerz v4 hosted checkout (sandbox/live) with server-side IPN + transaction validation (`gwprocess/v4/api.php` and `validationserverAPI.php`); Stripe Checkout + signed webhook as an alternative.
+- ImgBB proxy for avatar uploads; donor search; contact form; AI chatbot (`gemini-3.8-flash`) with offline fallback.
 - Deploy-ready for Vercel (`api/index.ts`, `vercel.json`) and Render (`render.yaml`).
 
 ## Getting started
@@ -46,6 +46,8 @@ npm test                 # 35 integration tests (in-memory MongoDB, mocked SSLCo
 | `SSLCOMMERZ_SANDBOX` | `true` for sandbox, `false` for live payments |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Alternative card checkout |
 | `GEMINI_API_KEY` | Optional; chatbot falls back to a built-in knowledge base |
+|admin email:admin@bloodbond.test|
+|admin pass:Admin@12345|
 
 ## API overview
 
@@ -64,6 +66,7 @@ npm test                 # 35 integration tests (in-memory MongoDB, mocked SSLCo
 | GET/PATCH | `/api/users/me`, `/api/dashboard/stats` | private | Profile and dashboard data |
 | GET | `/api/users` | admin | All users with filters/pagination |
 | PATCH | `/api/users/:id/status`, `/api/users/:id/role` | admin | Block/unblock and role changes |
+| GET | `/api/funds` | private | Community funding ledger (paginated) + total amount |
 | POST | `/api/funds/checkout` | private | Start SSLCommerz (default) or Stripe checkout |
 | GET | `/api/funds/confirm` | private | Confirm a Stripe checkout |
 | GET | `/api/funds/ssl/confirm` | private | Confirm an SSLCommerz transaction |
