@@ -7,7 +7,7 @@ import { connectToDatabase } from "./config/db.js";
 import { env } from "./config/env.js";
 import { ensureIndexes } from "./db/collections.js";
 import { getAuth } from "./lib/auth.js";
-import { errorHandler, notFoundHandler } from "./middleware/error.js";
+import { errorHandler, HttpError, notFoundHandler } from "./middleware/error.js";
 import { dashboardRouter } from "./routes/dashboard.routes.js";
 import { donationsRouter } from "./routes/donations.routes.js";
 import { fundsRouter, stripeWebhookHandler } from "./routes/funds.routes.js";
@@ -57,12 +57,16 @@ export function createApp(): Express {
     next();
   });
 
+  // Health must be reachable even when env or MongoDB is misconfigured, so it
+  // can report the exact problem instead of Vercel's generic 500.
+  app.use("/api/health", healthRouter);
+
   app.use(async (_req, _res, next) => {
     try {
       await ensureReady();
       next();
-    } catch (error) {
-      next(error);
+    } catch {
+      next(new HttpError(503, "Database is unavailable. Check MONGODB_URI and MongoDB Atlas network access."));
     }
   });
 
@@ -75,7 +79,6 @@ export function createApp(): Express {
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true }));
 
-  app.use("/api/health", healthRouter);
   app.use("/api/chat", chatRouter);
   app.use("/api/search", searchRouter);
   app.use("/api/contact", contactRouter);

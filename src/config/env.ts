@@ -33,8 +33,20 @@ const clientUrls = configuredUrls.length ? configuredUrls : defaultClientUrls;
 const isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
 const betterAuthSecret = process.env.BETTER_AUTH_SECRET || "";
 
+/**
+ * Never throw at module load: on Vercel, an import-time exception turns every
+ * path (including `/` and `/api/health`) into a generic 500
+ * FUNCTION_INVOCATION_FAILED. Report missing config via /api/health instead.
+ */
+export const configProblems: string[] = [];
 if (isProduction && !betterAuthSecret) {
-  throw new Error("BETTER_AUTH_SECRET must be set in production");
+  configProblems.push("BETTER_AUTH_SECRET is required in production");
+}
+if (!process.env.MONGODB_URI) {
+  configProblems.push("MONGODB_URI is required");
+}
+if (isProduction && !process.env.CLIENT_URL) {
+  configProblems.push("CLIENT_URL must be set to the deployed client origin");
 }
 
 export const env = {
@@ -45,10 +57,10 @@ export const env = {
   dbName: process.env.DB_NAME || "bloodbond",
   clientUrl: clientUrls[0] ?? "http://localhost:3000",
   clientUrls,
-  betterAuthSecret: betterAuthSecret || "local-development-secret-change-me-1234567890",
+  betterAuthSecret: betterAuthSecret || (isProduction ? "" : "local-development-secret-change-me-1234567890"),
   betterAuthUrl:
     process.env.BETTER_AUTH_URL ||
-    (process.env.VERCEL
+    (process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
       : `http://localhost:${readNumber("PORT", 5000)}`),
   imgbbApiKey: process.env.IMGBB_API_KEY || "",

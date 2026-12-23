@@ -3,6 +3,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins";
 import { getDb } from "../config/db.js";
 import { env } from "../config/env.js";
+import { HttpError } from "../middleware/error.js";
 
 function createAuth() {
   return betterAuth({
@@ -84,6 +85,9 @@ let instance: ReturnType<typeof createAuth> | null = null;
 
 /** Lazy: created after the DB-ready middleware has connected MongoDB. */
 export function getAuth(): ReturnType<typeof createAuth> {
+  if (!env.betterAuthSecret) {
+    throw new HttpError(503, "BETTER_AUTH_SECRET is not configured on the server");
+  }
   if (!instance) instance = createAuth();
   return instance;
 }
