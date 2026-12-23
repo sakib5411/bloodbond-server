@@ -26,17 +26,17 @@ let validationTranId = "";
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = typeof input === "string" ? input : (input as URL).toString();
-  if (url.includes("InitTransaction")) {
+  if (url.includes("/gwprocess/v4/api.php")) {
     return new Response(
       JSON.stringify({
         status: "SUCCESS",
         sessionkey: "ssl-session-1",
-        GatewayPageURL: "https://sandboxssl.sslcommerz.com/GatewayTestIPN?sessionkey=ssl-session-1",
+        GatewayPageURL: "https://sandbox.sslcommerz.com/EasyCheckOut/ssl-session-1",
       }),
       { status: 200, headers: { "content-type": "application/json" } }
     );
   }
-  if (url.includes("ValidateTransaction")) {
+  if (url.includes("/validator/api/validationserverAPI.php")) {
     return new Response(
       JSON.stringify({
         status: validationStatus,
@@ -145,7 +145,7 @@ test("checkout starts an SSLCommerz transaction and returns the gateway URL", as
   });
   assert.equal(result.status, 200, JSON.stringify(result.body));
   assert.equal(result.body.data.gateway, "sslcommerz");
-  assert.match(result.body.data.url, /^https:\/\/sandboxssl\.sslcommerz\.com\//);
+  assert.match(result.body.data.url, /^https:\/\/sandbox\.sslcommerz\.com\//);
   assert.ok(result.body.data.tranId, "a transaction id must be returned");
   currentTranId = result.body.data.tranId as string;
 });

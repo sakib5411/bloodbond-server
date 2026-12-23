@@ -63,7 +63,7 @@ async function settleSslPayment(
   const check = await validateSslTransaction(valId);
   if (
     !check ||
-    check.status !== "VALID" ||
+    !["VALID", "VALIDATED"].includes(check.status) ||
     Math.abs(check.amount - session.amount) > 0.01 ||
     check.currency !== "BDT" ||
     (check.storeId && check.storeId !== env.sslcommerzStoreId) ||

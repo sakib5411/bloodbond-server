@@ -2,8 +2,8 @@ import { env } from "../config/env.js";
 import { HttpError } from "../middleware/error.js";
 
 const SSL_HOSTS = {
-  sandbox: "https://sandboxssl.sslcommerz.com/gwapi",
-  live: "https://sysppg.sslcommerz.com/gwapi",
+  sandbox: "https://sandbox.sslcommerz.com",
+  live: "https://securepay.sslcommerz.com",
 } as const;
 
 export function sslBaseUrl(): string {
@@ -70,7 +70,7 @@ export async function initSslPayment(input: SslInitInput): Promise<SslInitResult
 
   let payload: { status?: string; sessionkey?: string; GatewayPageURL?: string; failedreason?: string };
   try {
-    const response = await fetch(`${sslBaseUrl()}/${store_id}/InitTransaction/`, {
+    const response = await fetch(`${sslBaseUrl()}/gwprocess/v4/api.php`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: form.toString(),
@@ -106,10 +106,13 @@ export async function validateSslTransaction(valId: string): Promise<SslValidati
     val_id: valId,
     store_id,
     store_passwd,
+    v: "1",
     format: "json",
   });
   try {
-    const response = await fetch(`${sslBaseUrl()}/${store_id}/ValidateTransaction/?${query.toString()}`);
+    const response = await fetch(
+      `${sslBaseUrl()}/validator/api/validationserverAPI.php?${query.toString()}`
+    );
     if (!response.ok) return null;
     const data = (await response.json()) as {
       status?: string;
