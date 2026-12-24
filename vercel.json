@@ -1,4 +1,9 @@
 {
   "version": 2,
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "redirects": [
+    { "source": "/", "destination": "/api", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api" }
+  ]
 }
