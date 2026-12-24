@@ -4,7 +4,8 @@ Express + TypeScript + MongoDB REST API for the BloodBond blood donation platfor
 It powers donor registration, JWT role-based access, donation requests, user moderation,
 community funding (SSLCommerz + Stripe) and an AI donation assistant.
 
-**Live API:** `https://<your-server-domain>` (update after deployment; health check: `/api/health`)
+**Live API:** `https://bloodbond-server-m7cp.vercel.app` (health check: `/api/health`)
+**Live client:** `https://bloodbond-client-neon.vercel.app`
 **Client repository:** `https://github.com/<your-username>/bloodbond-client`
 
 ---
