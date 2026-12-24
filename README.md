@@ -41,18 +41,6 @@ npm run typecheck
 npm test                 # 35 integration tests (in-memory MongoDB, mocked SSLCommerz)
 ```
 
-## Environment variables
-
-| Variable | Purpose |
-| --- | --- |
-
-
-Admin email:admin@bloodbond.test
-Admin password:Admin@12345
-Front-end client Live Site Link:https://bloodbond-client-neon.vercel.app
-back-end server live site Link:https://bloodbond-server-m7cp.vercel.app
-Client Side GitHub Repository Link:https://github.com/sakib5411/bloodbond-client
-Server Side GitHub Repository Link:https://github.com/sakib5411/bloodbond-server
 
 
 
