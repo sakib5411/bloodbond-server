@@ -40,12 +40,13 @@ npm test                 # 35 integration tests (in-memory MongoDB, mocked SSLCo
 | --- | --- |
 
 
+Admin email:admin@bloodbond.test
+Admin password:Admin@12345
+Front-end client Live Site Link:https://bloodbond-client-neon.vercel.app
+back-end server live site Link:https://bloodbond-server-m7cp.vercel.app
+Client Side GitHub Repository Link:https://github.com/sakib5411/bloodbond-client
+Server Side GitHub Repository Link:https://github.com/sakib5411/bloodbond-server
 
-|Client site Repo Link               |                                       |
- |Server Side GitHub Repository Link:|                                       |
-|Front-end Live Site Link            |                                       |
-| admin email                        |admin@bloodbond.test                   |
-| admin pass                         |Admin@12345                            |
 
 
 ## API overview
